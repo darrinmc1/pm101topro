@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { saveToHq } from "@/lib/hq-subscribe"
+import { liftSuppressionOnSignup } from "@/lib/email/suppression"
 
 const SITE = "pm101topro"
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -67,6 +68,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid email" }, { status: 400 })
   }
 
+  // A fresh form submit is fresh consent: lift any earlier unsubscribe so
+  // the welcome and later emails can send again. Nothing else lifts it.
+  await liftSuppressionOnSignup(email)
   const saved = await saveToHq(SITE, email, body.source)
   if (!saved) {
     return NextResponse.json(
